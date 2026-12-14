@@ -20,50 +20,11 @@ on:
       - 'Cargo.toml'
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  check:
     if: github.event.pull_request.draft == false
-
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Install Rust Unix
-      run: |
-        if rustup --version >/dev/null 2>&1; then
-            rustup update
-        else
-             curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain stable
-             echo ::add-path::$HOME/.cargo/bin
-        fi
-
-    - name: Install Miri
-      run: |
-        rustup toolchain install nightly
-        rustup +nightly component add miri
-
-    - name: Rust Cache
-      uses: Swatinem/rust-cache@v2
-
-    - name: Install Valgrind
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y valgrind
-
-    - name: Rust version
-      run: |
-        cargo --version
-        rustc --version
-
-    - name: Check build
-      run: cargo clippy --features md5,sha1,sha256,sha512
-
-    - name: Test
-      run: cargo test --features md5,sha1,sha256,sha512
-
-    - name: Valgrind Test
-      env:
-        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "valgrind --leak-check=full --error-exitcode=1"
-      run: cargo test --release --features md5,sha1,sha256,sha512
-
-    - name: Miri Test
-      run: cargo +nightly miri test --features md5,sha1,sha256,sha512
+    uses: DoumanAsh/douman-ci/.github/workflows/rust.yml@master
+    with:
+      min-rustc-version: "1.64.0"
+      cargo-features: "md5,sha1,sha256,sha512"
+      cargo-no-features: true
+      miri: true
