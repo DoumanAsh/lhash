@@ -28,6 +28,7 @@ const fn f4(x: u32, y: u32, z: u32) -> u32 {
     x ^ y ^ z
 }
 
+#[cfg(not(feature = "sha1-compact"))]
 macro_rules! M {
     ($x:expr, $idx:expr, $tm:expr) => {{
         $tm = $x[$idx & 0x0f] ^ $x[($idx-14) & 0x0f] ^ $x[($idx-8) & 0x0f] ^ $x[($idx-3) & 0x0f];
@@ -36,6 +37,7 @@ macro_rules! M {
     }}
 }
 
+#[cfg(not(feature = "sha1-compact"))]
 macro_rules! step {
     ($a:expr, $b:expr, $c:expr, $d:expr, $e:expr, $f:expr, $k:expr, $m:expr) => {{
         $e = $e.wrapping_add($a.rotate_left(5).wrapping_add($f($b, $c, $d)).wrapping_add($k).wrapping_add($m));
@@ -43,6 +45,48 @@ macro_rules! step {
     }}
 }
 
+#[cfg(feature = "sha1-compact")]
+const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
+    let mut x = [0u32; 16];
+    let mut idx = 0;
+    while idx < 16 {
+        let at = cursor + 4 * idx;
+        x[idx] = u32::from_be_bytes([input[at], input[at + 1], input[at + 2], input[at + 3]]);
+        idx += 1;
+    }
+
+    let [mut a, mut b, mut c, mut d, mut e] = state;
+    let mut idx = 0;
+    while idx < 80 {
+        if idx >= 16 {
+            let tm = x[idx & 0x0f] ^ x[(idx + 2) & 0x0f] ^ x[(idx + 8) & 0x0f] ^ x[(idx + 13) & 0x0f];
+            x[idx & 0x0f] = tm.rotate_left(1);
+        }
+        let (f, k) = match idx / 20 {
+            0 => (f1(b, c, d), K1),
+            1 => (f2(b, c, d), K2),
+            2 => (f3(b, c, d), K3),
+            _ => (f4(b, c, d), K4),
+        };
+        let tm = a.rotate_left(5).wrapping_add(f).wrapping_add(e).wrapping_add(k).wrapping_add(x[idx & 0x0f]);
+        e = d;
+        d = c;
+        c = b.rotate_left(30);
+        b = a;
+        a = tm;
+        idx += 1;
+    }
+
+    [
+        state[0].wrapping_add(a),
+        state[1].wrapping_add(b),
+        state[2].wrapping_add(c),
+        state[3].wrapping_add(d),
+        state[4].wrapping_add(e),
+    ]
+}
+
+#[cfg(not(feature = "sha1-compact"))]
 const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
     let mut a = state[0];
     let mut b = state[1];
