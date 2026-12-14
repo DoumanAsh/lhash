@@ -60,10 +60,17 @@ jobs:
     - name: Test
       run: cargo test --features md5,sha1,sha256,sha512
 
+    - name: Test sha1-compact
+      run: |
+        cargo clippy --features sha1-compact
+        cargo test --features sha1-compact
+
     - name: Valgrind Test
       env:
         CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "valgrind --leak-check=full --error-exitcode=1"
       run: cargo test --release --features md5,sha1,sha256,sha512
 
     - name: Miri Test
-      run: cargo +nightly miri test --features md5,sha1,sha256,sha512
+      run: |
+        cargo +nightly miri test --features md5,sha1,sha256,sha512
+        cargo +nightly miri test --features sha1-compact

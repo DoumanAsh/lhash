@@ -15,4 +15,7 @@ These are also names of features to be used to include algorithm code.
 - `sha256`
 - `sha512`
 
+`sha1-compact` enables `sha1` with its rounds in a loop instead of unrolled, for targets where code
+size matters more than speed: much smaller, about half as fast.
+
 It also includes generic hmac implementation
