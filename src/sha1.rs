@@ -23,11 +23,6 @@ const fn f3(x: u32, y: u32, z: u32) -> u32 {
     (x & y) | (z & (x | y))
 }
 
-#[inline(always)]
-const fn f4(x: u32, y: u32, z: u32) -> u32 {
-    x ^ y ^ z
-}
-
 macro_rules! M {
     ($x:expr, $idx:expr, $tm:expr) => {{
         $tm = $x[$idx & 0x0f] ^ $x[($idx-14) & 0x0f] ^ $x[($idx-8) & 0x0f] ^ $x[($idx-3) & 0x0f];
@@ -52,46 +47,36 @@ const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -
 
     let mut tm;
 
-    let mut x = [
-        u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]),
-        u32::from_be_bytes([input[cursor + 4], input[cursor + 5], input[cursor + 6], input[cursor + 7]]),
-        u32::from_be_bytes([input[cursor + 8], input[cursor + 9], input[cursor + 10], input[cursor + 11]]),
-        u32::from_be_bytes([input[cursor + 12], input[cursor + 13], input[cursor + 14], input[cursor + 15]]),
-        u32::from_be_bytes([input[cursor + 16], input[cursor + 17], input[cursor + 18], input[cursor + 19]]),
-        u32::from_be_bytes([input[cursor + 20], input[cursor + 21], input[cursor + 22], input[cursor + 23]]),
-        u32::from_be_bytes([input[cursor + 24], input[cursor + 25], input[cursor + 26], input[cursor + 27]]),
-        u32::from_be_bytes([input[cursor + 28], input[cursor + 29], input[cursor + 30], input[cursor + 31]]),
-        u32::from_be_bytes([input[cursor + 32], input[cursor + 33], input[cursor + 34], input[cursor + 35]]),
-        u32::from_be_bytes([input[cursor + 36], input[cursor + 37], input[cursor + 38], input[cursor + 39]]),
-        u32::from_be_bytes([input[cursor + 40], input[cursor + 41], input[cursor + 42], input[cursor + 43]]),
-        u32::from_be_bytes([input[cursor + 44], input[cursor + 45], input[cursor + 46], input[cursor + 47]]),
-        u32::from_be_bytes([input[cursor + 48], input[cursor + 49], input[cursor + 50], input[cursor + 51]]),
-        u32::from_be_bytes([input[cursor + 52], input[cursor + 53], input[cursor + 54], input[cursor + 55]]),
-        u32::from_be_bytes([input[cursor + 56], input[cursor + 57], input[cursor + 58], input[cursor + 59]]),
-        u32::from_be_bytes([input[cursor + 60], input[cursor + 61], input[cursor + 62], input[cursor + 63]]),
-    ];
-
-    let mut step = 0;
-    loop {
-        step!(a, b, c, d, e, f1, K1, x[step + 0]);
-        step!(e, a, b, c, d, f1, K1, x[step + 1]);
-        step!(d, e, a, b, c, f1, K1, x[step + 2]);
-        step!(c, d, e, a, b, f1, K1, x[step + 3]);
-        step!(b, c, d, e, a, f1, K1, x[step + 4]);
-
-        step += 5;
-        if step == 15 {
-            break;
-        }
+    let mut x = [0u32; 16];
+    let mut idx = 0;
+    while idx < x.len() {
+        let cursor = cursor + idx * 4;
+        x[idx] = u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]);
+        idx += 1;
     }
 
+    step!(a, b, c, d, e, f1, K1, x[0]);
+    step!(e, a, b, c, d, f1, K1, x[1]);
+    step!(d, e, a, b, c, f1, K1, x[2]);
+    step!(c, d, e, a, b, f1, K1, x[3]);
+    step!(b, c, d, e, a, f1, K1, x[4]);
+    step!(a, b, c, d, e, f1, K1, x[5]);
+    step!(e, a, b, c, d, f1, K1, x[6]);
+    step!(d, e, a, b, c, f1, K1, x[7]);
+    step!(c, d, e, a, b, f1, K1, x[8]);
+    step!(b, c, d, e, a, f1, K1, x[9]);
+    step!(a, b, c, d, e, f1, K1, x[10]);
+    step!(e, a, b, c, d, f1, K1, x[11]);
+    step!(d, e, a, b, c, f1, K1, x[12]);
+    step!(c, d, e, a, b, f1, K1, x[13]);
+    step!(b, c, d, e, a, f1, K1, x[14]);
     step!(a, b, c, d, e, f1, K1, x[15]);
     step!(e, a, b, c, d, f1, K1, M!(x, 16, tm));
     step!(d, e, a, b, c, f1, K1, M!(x, 17, tm));
     step!(c, d, e, a, b, f1, K1, M!(x, 18, tm));
     step!(b, c, d, e, a, f1, K1, M!(x, 19, tm));
 
-    step = 20;
+    let mut step = 20;
     loop {
         step!(a, b, c, d, e, f2, K2, M!(x, step + 0, tm));
         step!(e, a, b, c, d, f2, K2, M!(x, step + 1, tm));
@@ -117,11 +102,11 @@ const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -
         }
     }
     loop {
-        step!(a, b, c, d, e, f4, K4, M!(x, step + 0, tm));
-        step!(e, a, b, c, d, f4, K4, M!(x, step + 1, tm));
-        step!(d, e, a, b, c, f4, K4, M!(x, step + 2, tm));
-        step!(c, d, e, a, b, f4, K4, M!(x, step + 3, tm));
-        step!(b, c, d, e, a, f4, K4, M!(x, step + 4, tm));
+        step!(a, b, c, d, e, f2, K4, M!(x, step + 0, tm));
+        step!(e, a, b, c, d, f2, K4, M!(x, step + 1, tm));
+        step!(d, e, a, b, c, f2, K4, M!(x, step + 2, tm));
+        step!(c, d, e, a, b, f2, K4, M!(x, step + 3, tm));
+        step!(b, c, d, e, a, f2, K4, M!(x, step + 4, tm));
 
         step += 5;
         if step == 80 {
