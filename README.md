@@ -6,7 +6,9 @@
 
 Minimal `no_std` hashing library
 
-## Provided Algorithms
+## Features
+
+###  Provided Algorithms
 
 These are also names of features to be used to include algorithm code.
 
@@ -16,3 +18,7 @@ These are also names of features to be used to include algorithm code.
 - `sha512`
 
 It also includes generic hmac implementation
+
+### Code optimization
+
+- `opt-code-size` - Specifies to optimize implementation for code size in `sha1` and `sha256` implementations

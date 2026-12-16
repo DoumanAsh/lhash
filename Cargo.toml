@@ -1,6 +1,6 @@
 [package]
 name = "lhash"
-version = "1.1.0"
+version = "1.2.0"
 authors = ["Douman <douman@gmx.se>"]
 edition = "2018"
 repository = "https://github.com/DoumanAsh/lhash"
@@ -19,6 +19,8 @@ md5 = []
 sha1 = []
 sha256 = []
 sha512 = []
+# Specifies to optimize for code size
+opt-code-size = []
 
 [package.metadata.docs.rs]
 features = ["sha1", "md5", "sha256", "sha512"]

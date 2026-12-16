@@ -14,6 +14,16 @@ const K256: [u32; 64] = [
 ];
 
 const fn sha256_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
+    let mut a = state[0];
+    let mut b = state[1];
+    let mut c = state[2];
+    let mut d = state[3];
+    let mut e = state[4];
+    let mut f = state[5];
+    let mut g = state[6];
+    let mut h = state[7];
+
+    #[cfg(not(feature = "opt-code-size"))]
     let mut x = [
         u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]),
         u32::from_be_bytes([input[cursor + 4], input[cursor + 5], input[cursor + 6], input[cursor + 7]]),
@@ -33,14 +43,17 @@ const fn sha256_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8])
         u32::from_be_bytes([input[cursor + 60], input[cursor + 61], input[cursor + 62], input[cursor + 63]]),
     ];
 
-    let mut a = state[0];
-    let mut b = state[1];
-    let mut c = state[2];
-    let mut d = state[3];
-    let mut e = state[4];
-    let mut f = state[5];
-    let mut g = state[6];
-    let mut h = state[7];
+    #[cfg(feature = "opt-code-size")]
+    let mut x = {
+        let mut x = [0u32; 16];
+        let mut idx = 0;
+        while idx < x.len() {
+            let cursor = cursor + idx * 4;
+            x[idx] = u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]);
+            idx += 1;
+        }
+        x
+    };
 
     macro_rules! S0 {
         ($in:expr) => {
@@ -118,56 +131,84 @@ const fn sha256_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8])
     R0!(c, d, e, f, g, h, a, b, 14);
     R0!(b, c, d, e, f, g, h, a, 15);
 
-    R1!(a, b, c, d, e, f, g, h, 0, 16);
-    R1!(h, a, b, c, d, e, f, g, 1, 16);
-    R1!(g, h, a, b, c, d, e, f, 2, 16);
-    R1!(f, g, h, a, b, c, d, e, 3, 16);
-    R1!(e, f, g, h, a, b, c, d, 4, 16);
-    R1!(d, e, f, g, h, a, b, c, 5, 16);
-    R1!(c, d, e, f, g, h, a, b, 6, 16);
-    R1!(b, c, d, e, f, g, h, a, 7, 16);
-    R1!(a, b, c, d, e, f, g, h, 8, 16);
-    R1!(h, a, b, c, d, e, f, g, 9, 16);
-    R1!(g, h, a, b, c, d, e, f, 10, 16);
-    R1!(f, g, h, a, b, c, d, e, 11, 16);
-    R1!(e, f, g, h, a, b, c, d, 12, 16);
-    R1!(d, e, f, g, h, a, b, c, 13, 16);
-    R1!(c, d, e, f, g, h, a, b, 14, 16);
-    R1!(b, c, d, e, f, g, h, a, 15, 16);
+    #[cfg(feature = "opt-code-size")]
+    {
+        let mut offset = 16;
+        while offset <= 48 {
+            R1!(a, b, c, d, e, f, g, h, 0, offset);
+            R1!(h, a, b, c, d, e, f, g, 1, offset);
+            R1!(g, h, a, b, c, d, e, f, 2, offset);
+            R1!(f, g, h, a, b, c, d, e, 3, offset);
+            R1!(e, f, g, h, a, b, c, d, 4, offset);
+            R1!(d, e, f, g, h, a, b, c, 5, offset);
+            R1!(c, d, e, f, g, h, a, b, 6, offset);
+            R1!(b, c, d, e, f, g, h, a, 7, offset);
+            R1!(a, b, c, d, e, f, g, h, 8, offset);
+            R1!(h, a, b, c, d, e, f, g, 9, offset);
+            R1!(g, h, a, b, c, d, e, f, 10, offset);
+            R1!(f, g, h, a, b, c, d, e, 11, offset);
+            R1!(e, f, g, h, a, b, c, d, 12, offset);
+            R1!(d, e, f, g, h, a, b, c, 13, offset);
+            R1!(c, d, e, f, g, h, a, b, 14, offset);
+            R1!(b, c, d, e, f, g, h, a, 15, offset);
 
-    R1!(a, b, c, d, e, f, g, h, 0, 32);
-    R1!(h, a, b, c, d, e, f, g, 1, 32);
-    R1!(g, h, a, b, c, d, e, f, 2, 32);
-    R1!(f, g, h, a, b, c, d, e, 3, 32);
-    R1!(e, f, g, h, a, b, c, d, 4, 32);
-    R1!(d, e, f, g, h, a, b, c, 5, 32);
-    R1!(c, d, e, f, g, h, a, b, 6, 32);
-    R1!(b, c, d, e, f, g, h, a, 7, 32);
-    R1!(a, b, c, d, e, f, g, h, 8, 32);
-    R1!(h, a, b, c, d, e, f, g, 9, 32);
-    R1!(g, h, a, b, c, d, e, f, 10, 32);
-    R1!(f, g, h, a, b, c, d, e, 11, 32);
-    R1!(e, f, g, h, a, b, c, d, 12, 32);
-    R1!(d, e, f, g, h, a, b, c, 13, 32);
-    R1!(c, d, e, f, g, h, a, b, 14, 32);
-    R1!(b, c, d, e, f, g, h, a, 15, 32);
+            offset += 16;
+        }
+    }
 
-    R1!(a, b, c, d, e, f, g, h, 0, 48);
-    R1!(h, a, b, c, d, e, f, g, 1, 48);
-    R1!(g, h, a, b, c, d, e, f, 2, 48);
-    R1!(f, g, h, a, b, c, d, e, 3, 48);
-    R1!(e, f, g, h, a, b, c, d, 4, 48);
-    R1!(d, e, f, g, h, a, b, c, 5, 48);
-    R1!(c, d, e, f, g, h, a, b, 6, 48);
-    R1!(b, c, d, e, f, g, h, a, 7, 48);
-    R1!(a, b, c, d, e, f, g, h, 8, 48);
-    R1!(h, a, b, c, d, e, f, g, 9, 48);
-    R1!(g, h, a, b, c, d, e, f, 10, 48);
-    R1!(f, g, h, a, b, c, d, e, 11, 48);
-    R1!(e, f, g, h, a, b, c, d, 12, 48);
-    R1!(d, e, f, g, h, a, b, c, 13, 48);
-    R1!(c, d, e, f, g, h, a, b, 14, 48);
-    R1!(b, c, d, e, f, g, h, a, 15, 48);
+    #[cfg(not(feature = "opt-code-size"))]
+    {
+        R1!(a, b, c, d, e, f, g, h, 0, 16);
+        R1!(h, a, b, c, d, e, f, g, 1, 16);
+        R1!(g, h, a, b, c, d, e, f, 2, 16);
+        R1!(f, g, h, a, b, c, d, e, 3, 16);
+        R1!(e, f, g, h, a, b, c, d, 4, 16);
+        R1!(d, e, f, g, h, a, b, c, 5, 16);
+        R1!(c, d, e, f, g, h, a, b, 6, 16);
+        R1!(b, c, d, e, f, g, h, a, 7, 16);
+        R1!(a, b, c, d, e, f, g, h, 8, 16);
+        R1!(h, a, b, c, d, e, f, g, 9, 16);
+        R1!(g, h, a, b, c, d, e, f, 10, 16);
+        R1!(f, g, h, a, b, c, d, e, 11, 16);
+        R1!(e, f, g, h, a, b, c, d, 12, 16);
+        R1!(d, e, f, g, h, a, b, c, 13, 16);
+        R1!(c, d, e, f, g, h, a, b, 14, 16);
+        R1!(b, c, d, e, f, g, h, a, 15, 16);
+
+        R1!(a, b, c, d, e, f, g, h, 0, 32);
+        R1!(h, a, b, c, d, e, f, g, 1, 32);
+        R1!(g, h, a, b, c, d, e, f, 2, 32);
+        R1!(f, g, h, a, b, c, d, e, 3, 32);
+        R1!(e, f, g, h, a, b, c, d, 4, 32);
+        R1!(d, e, f, g, h, a, b, c, 5, 32);
+        R1!(c, d, e, f, g, h, a, b, 6, 32);
+        R1!(b, c, d, e, f, g, h, a, 7, 32);
+        R1!(a, b, c, d, e, f, g, h, 8, 32);
+        R1!(h, a, b, c, d, e, f, g, 9, 32);
+        R1!(g, h, a, b, c, d, e, f, 10, 32);
+        R1!(f, g, h, a, b, c, d, e, 11, 32);
+        R1!(e, f, g, h, a, b, c, d, 12, 32);
+        R1!(d, e, f, g, h, a, b, c, 13, 32);
+        R1!(c, d, e, f, g, h, a, b, 14, 32);
+        R1!(b, c, d, e, f, g, h, a, 15, 32);
+
+        R1!(a, b, c, d, e, f, g, h, 0, 48);
+        R1!(h, a, b, c, d, e, f, g, 1, 48);
+        R1!(g, h, a, b, c, d, e, f, 2, 48);
+        R1!(f, g, h, a, b, c, d, e, 3, 48);
+        R1!(e, f, g, h, a, b, c, d, 4, 48);
+        R1!(d, e, f, g, h, a, b, c, 5, 48);
+        R1!(c, d, e, f, g, h, a, b, 6, 48);
+        R1!(b, c, d, e, f, g, h, a, 7, 48);
+        R1!(a, b, c, d, e, f, g, h, 8, 48);
+        R1!(h, a, b, c, d, e, f, g, 9, 48);
+        R1!(g, h, a, b, c, d, e, f, 10, 48);
+        R1!(f, g, h, a, b, c, d, e, 11, 48);
+        R1!(e, f, g, h, a, b, c, d, 12, 48);
+        R1!(d, e, f, g, h, a, b, c, 13, 48);
+        R1!(c, d, e, f, g, h, a, b, 14, 48);
+        R1!(b, c, d, e, f, g, h, a, 15, 48);
+    }
 
     [
         state[0].wrapping_add(a),

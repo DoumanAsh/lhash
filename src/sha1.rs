@@ -22,6 +22,7 @@ const fn f2(x: u32, y: u32, z: u32) -> u32 {
 const fn f3(x: u32, y: u32, z: u32) -> u32 {
     (x & y) | (z & (x | y))
 }
+use f2 as f4;
 
 macro_rules! M {
     ($x:expr, $idx:expr, $tm:expr) => {{
@@ -38,6 +39,7 @@ macro_rules! step {
     }}
 }
 
+#[cfg(feature = "opt-code-size")]
 const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
     let mut a = state[0];
     let mut b = state[1];
@@ -102,17 +104,136 @@ const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -
         }
     }
     loop {
-        step!(a, b, c, d, e, f2, K4, M!(x, step + 0, tm));
-        step!(e, a, b, c, d, f2, K4, M!(x, step + 1, tm));
-        step!(d, e, a, b, c, f2, K4, M!(x, step + 2, tm));
-        step!(c, d, e, a, b, f2, K4, M!(x, step + 3, tm));
-        step!(b, c, d, e, a, f2, K4, M!(x, step + 4, tm));
+        step!(a, b, c, d, e, f4, K4, M!(x, step + 0, tm));
+        step!(e, a, b, c, d, f4, K4, M!(x, step + 1, tm));
+        step!(d, e, a, b, c, f4, K4, M!(x, step + 2, tm));
+        step!(c, d, e, a, b, f4, K4, M!(x, step + 3, tm));
+        step!(b, c, d, e, a, f4, K4, M!(x, step + 4, tm));
 
         step += 5;
         if step == 80 {
             break;
         }
     }
+
+    [
+        state[0].wrapping_add(a),
+        state[1].wrapping_add(b),
+        state[2].wrapping_add(c),
+        state[3].wrapping_add(d),
+        state[4].wrapping_add(e),
+    ]
+}
+
+#[cfg(not(feature = "opt-code-size"))]
+const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
+    let mut a = state[0];
+    let mut b = state[1];
+    let mut c = state[2];
+    let mut d = state[3];
+    let mut e = state[4];
+
+    let mut tm;
+
+    let mut x = [
+        u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]),
+        u32::from_be_bytes([input[cursor + 4], input[cursor + 5], input[cursor + 6], input[cursor + 7]]),
+        u32::from_be_bytes([input[cursor + 8], input[cursor + 9], input[cursor + 10], input[cursor + 11]]),
+        u32::from_be_bytes([input[cursor + 12], input[cursor + 13], input[cursor + 14], input[cursor + 15]]),
+        u32::from_be_bytes([input[cursor + 16], input[cursor + 17], input[cursor + 18], input[cursor + 19]]),
+        u32::from_be_bytes([input[cursor + 20], input[cursor + 21], input[cursor + 22], input[cursor + 23]]),
+        u32::from_be_bytes([input[cursor + 24], input[cursor + 25], input[cursor + 26], input[cursor + 27]]),
+        u32::from_be_bytes([input[cursor + 28], input[cursor + 29], input[cursor + 30], input[cursor + 31]]),
+        u32::from_be_bytes([input[cursor + 32], input[cursor + 33], input[cursor + 34], input[cursor + 35]]),
+        u32::from_be_bytes([input[cursor + 36], input[cursor + 37], input[cursor + 38], input[cursor + 39]]),
+        u32::from_be_bytes([input[cursor + 40], input[cursor + 41], input[cursor + 42], input[cursor + 43]]),
+        u32::from_be_bytes([input[cursor + 44], input[cursor + 45], input[cursor + 46], input[cursor + 47]]),
+        u32::from_be_bytes([input[cursor + 48], input[cursor + 49], input[cursor + 50], input[cursor + 51]]),
+        u32::from_be_bytes([input[cursor + 52], input[cursor + 53], input[cursor + 54], input[cursor + 55]]),
+        u32::from_be_bytes([input[cursor + 56], input[cursor + 57], input[cursor + 58], input[cursor + 59]]),
+        u32::from_be_bytes([input[cursor + 60], input[cursor + 61], input[cursor + 62], input[cursor + 63]]),
+    ];
+
+    step!(a, b, c, d, e, f1, K1, x[0]);
+    step!(e, a, b, c, d, f1, K1, x[1]);
+    step!(d, e, a, b, c, f1, K1, x[2]);
+    step!(c, d, e, a, b, f1, K1, x[3]);
+    step!(b, c, d, e, a, f1, K1, x[4]);
+    step!(a, b, c, d, e, f1, K1, x[5]);
+    step!(e, a, b, c, d, f1, K1, x[6]);
+    step!(d, e, a, b, c, f1, K1, x[7]);
+    step!(c, d, e, a, b, f1, K1, x[8]);
+    step!(b, c, d, e, a, f1, K1, x[9]);
+    step!(a, b, c, d, e, f1, K1, x[10]);
+    step!(e, a, b, c, d, f1, K1, x[11]);
+    step!(d, e, a, b, c, f1, K1, x[12]);
+    step!(c, d, e, a, b, f1, K1, x[13]);
+    step!(b, c, d, e, a, f1, K1, x[14]);
+    step!(a, b, c, d, e, f1, K1, x[15]);
+    step!(e, a, b, c, d, f1, K1, M!(x, 16, tm));
+    step!(d, e, a, b, c, f1, K1, M!(x, 17, tm));
+    step!(c, d, e, a, b, f1, K1, M!(x, 18, tm));
+    step!(b, c, d, e, a, f1, K1, M!(x, 19, tm));
+    step!(a, b, c, d, e, f2, K2, M!(x, 20, tm));
+    step!(e, a, b, c, d, f2, K2, M!(x, 21, tm));
+    step!(d, e, a, b, c, f2, K2, M!(x, 22, tm));
+    step!(c, d, e, a, b, f2, K2, M!(x, 23, tm));
+    step!(b, c, d, e, a, f2, K2, M!(x, 24, tm));
+    step!(a, b, c, d, e, f2, K2, M!(x, 25, tm));
+    step!(e, a, b, c, d, f2, K2, M!(x, 26, tm));
+    step!(d, e, a, b, c, f2, K2, M!(x, 27, tm));
+    step!(c, d, e, a, b, f2, K2, M!(x, 28, tm));
+    step!(b, c, d, e, a, f2, K2, M!(x, 29, tm));
+    step!(a, b, c, d, e, f2, K2, M!(x, 30, tm));
+    step!(e, a, b, c, d, f2, K2, M!(x, 31, tm));
+    step!(d, e, a, b, c, f2, K2, M!(x, 32, tm));
+    step!(c, d, e, a, b, f2, K2, M!(x, 33, tm));
+    step!(b, c, d, e, a, f2, K2, M!(x, 34, tm));
+    step!(a, b, c, d, e, f2, K2, M!(x, 35, tm));
+    step!(e, a, b, c, d, f2, K2, M!(x, 36, tm));
+    step!(d, e, a, b, c, f2, K2, M!(x, 37, tm));
+    step!(c, d, e, a, b, f2, K2, M!(x, 38, tm));
+    step!(b, c, d, e, a, f2, K2, M!(x, 39, tm));
+    step!(a, b, c, d, e, f3, K3, M!(x, 40, tm));
+    step!(e, a, b, c, d, f3, K3, M!(x, 41, tm));
+    step!(d, e, a, b, c, f3, K3, M!(x, 42, tm));
+    step!(c, d, e, a, b, f3, K3, M!(x, 43, tm));
+    step!(b, c, d, e, a, f3, K3, M!(x, 44, tm));
+    step!(a, b, c, d, e, f3, K3, M!(x, 45, tm));
+    step!(e, a, b, c, d, f3, K3, M!(x, 46, tm));
+    step!(d, e, a, b, c, f3, K3, M!(x, 47, tm));
+    step!(c, d, e, a, b, f3, K3, M!(x, 48, tm));
+    step!(b, c, d, e, a, f3, K3, M!(x, 49, tm));
+    step!(a, b, c, d, e, f3, K3, M!(x, 50, tm));
+    step!(e, a, b, c, d, f3, K3, M!(x, 51, tm));
+    step!(d, e, a, b, c, f3, K3, M!(x, 52, tm));
+    step!(c, d, e, a, b, f3, K3, M!(x, 53, tm));
+    step!(b, c, d, e, a, f3, K3, M!(x, 54, tm));
+    step!(a, b, c, d, e, f3, K3, M!(x, 55, tm));
+    step!(e, a, b, c, d, f3, K3, M!(x, 56, tm));
+    step!(d, e, a, b, c, f3, K3, M!(x, 57, tm));
+    step!(c, d, e, a, b, f3, K3, M!(x, 58, tm));
+    step!(b, c, d, e, a, f3, K3, M!(x, 59, tm));
+    step!(a, b, c, d, e, f4, K4, M!(x, 60, tm));
+    step!(e, a, b, c, d, f4, K4, M!(x, 61, tm));
+    step!(d, e, a, b, c, f4, K4, M!(x, 62, tm));
+    step!(c, d, e, a, b, f4, K4, M!(x, 63, tm));
+    step!(b, c, d, e, a, f4, K4, M!(x, 64, tm));
+    step!(a, b, c, d, e, f4, K4, M!(x, 65, tm));
+    step!(e, a, b, c, d, f4, K4, M!(x, 66, tm));
+    step!(d, e, a, b, c, f4, K4, M!(x, 67, tm));
+    step!(c, d, e, a, b, f4, K4, M!(x, 68, tm));
+    step!(b, c, d, e, a, f4, K4, M!(x, 69, tm));
+    step!(a, b, c, d, e, f4, K4, M!(x, 70, tm));
+    step!(e, a, b, c, d, f4, K4, M!(x, 71, tm));
+    step!(d, e, a, b, c, f4, K4, M!(x, 72, tm));
+    step!(c, d, e, a, b, f4, K4, M!(x, 73, tm));
+    step!(b, c, d, e, a, f4, K4, M!(x, 74, tm));
+    step!(a, b, c, d, e, f4, K4, M!(x, 75, tm));
+    step!(e, a, b, c, d, f4, K4, M!(x, 76, tm));
+    step!(d, e, a, b, c, f4, K4, M!(x, 77, tm));
+    step!(c, d, e, a, b, f4, K4, M!(x, 78, tm));
+    step!(b, c, d, e, a, f4, K4, M!(x, 79, tm));
 
     [
         state[0].wrapping_add(a),
