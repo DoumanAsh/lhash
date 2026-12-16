@@ -28,3 +28,12 @@ jobs:
       cargo-features: "md5,sha1,sha256,sha512"
       cargo-no-features: true
       miri: true
+
+  check-optimized-for-code-size:
+    if: github.event.pull_request.draft == false
+    uses: DoumanAsh/douman-ci/.github/workflows/rust.yml@master
+    with:
+      min-rustc-version: "1.64.0"
+      cargo-features: "sha1,sha256,opt-code-size"
+      cargo-no-features: true
+      miri: true

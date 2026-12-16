@@ -22,11 +22,7 @@ const fn f2(x: u32, y: u32, z: u32) -> u32 {
 const fn f3(x: u32, y: u32, z: u32) -> u32 {
     (x & y) | (z & (x | y))
 }
-
-#[inline(always)]
-const fn f4(x: u32, y: u32, z: u32) -> u32 {
-    x ^ y ^ z
-}
+use f2 as f4;
 
 macro_rules! M {
     ($x:expr, $idx:expr, $tm:expr) => {{
@@ -43,6 +39,93 @@ macro_rules! step {
     }}
 }
 
+#[cfg(feature = "opt-code-size")]
+const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
+    let mut a = state[0];
+    let mut b = state[1];
+    let mut c = state[2];
+    let mut d = state[3];
+    let mut e = state[4];
+
+    let mut tm;
+
+    let mut x = [0u32; 16];
+    let mut idx = 0;
+    while idx < x.len() {
+        let cursor = cursor + idx * 4;
+        x[idx] = u32::from_be_bytes([input[cursor], input[cursor + 1], input[cursor + 2], input[cursor + 3]]);
+        idx += 1;
+    }
+
+    step!(a, b, c, d, e, f1, K1, x[0]);
+    step!(e, a, b, c, d, f1, K1, x[1]);
+    step!(d, e, a, b, c, f1, K1, x[2]);
+    step!(c, d, e, a, b, f1, K1, x[3]);
+    step!(b, c, d, e, a, f1, K1, x[4]);
+    step!(a, b, c, d, e, f1, K1, x[5]);
+    step!(e, a, b, c, d, f1, K1, x[6]);
+    step!(d, e, a, b, c, f1, K1, x[7]);
+    step!(c, d, e, a, b, f1, K1, x[8]);
+    step!(b, c, d, e, a, f1, K1, x[9]);
+    step!(a, b, c, d, e, f1, K1, x[10]);
+    step!(e, a, b, c, d, f1, K1, x[11]);
+    step!(d, e, a, b, c, f1, K1, x[12]);
+    step!(c, d, e, a, b, f1, K1, x[13]);
+    step!(b, c, d, e, a, f1, K1, x[14]);
+    step!(a, b, c, d, e, f1, K1, x[15]);
+    step!(e, a, b, c, d, f1, K1, M!(x, 16, tm));
+    step!(d, e, a, b, c, f1, K1, M!(x, 17, tm));
+    step!(c, d, e, a, b, f1, K1, M!(x, 18, tm));
+    step!(b, c, d, e, a, f1, K1, M!(x, 19, tm));
+
+    let mut step = 20;
+    loop {
+        step!(a, b, c, d, e, f2, K2, M!(x, step + 0, tm));
+        step!(e, a, b, c, d, f2, K2, M!(x, step + 1, tm));
+        step!(d, e, a, b, c, f2, K2, M!(x, step + 2, tm));
+        step!(c, d, e, a, b, f2, K2, M!(x, step + 3, tm));
+        step!(b, c, d, e, a, f2, K2, M!(x, step + 4, tm));
+
+        step += 5;
+        if step == 40 {
+            break;
+        }
+    }
+    loop {
+        step!(a, b, c, d, e, f3, K3, M!(x, step + 0, tm));
+        step!(e, a, b, c, d, f3, K3, M!(x, step + 1, tm));
+        step!(d, e, a, b, c, f3, K3, M!(x, step + 2, tm));
+        step!(c, d, e, a, b, f3, K3, M!(x, step + 3, tm));
+        step!(b, c, d, e, a, f3, K3, M!(x, step + 4, tm));
+
+        step += 5;
+        if step == 60 {
+            break;
+        }
+    }
+    loop {
+        step!(a, b, c, d, e, f4, K4, M!(x, step + 0, tm));
+        step!(e, a, b, c, d, f4, K4, M!(x, step + 1, tm));
+        step!(d, e, a, b, c, f4, K4, M!(x, step + 2, tm));
+        step!(c, d, e, a, b, f4, K4, M!(x, step + 3, tm));
+        step!(b, c, d, e, a, f4, K4, M!(x, step + 4, tm));
+
+        step += 5;
+        if step == 80 {
+            break;
+        }
+    }
+
+    [
+        state[0].wrapping_add(a),
+        state[1].wrapping_add(b),
+        state[2].wrapping_add(c),
+        state[3].wrapping_add(d),
+        state[4].wrapping_add(e),
+    ]
+}
+
+#[cfg(not(feature = "opt-code-size"))]
 const fn sha1_transform(state: [u32; STATE_SIZE], cursor: usize, input: &[u8]) -> [u32; STATE_SIZE] {
     let mut a = state[0];
     let mut b = state[1];
